@@ -64,3 +64,10 @@ export function overview(chunks) {
   const docs = new Map(); for (const c of chunks) { const d = docs.get(c.doc) || docs.set(c.doc, { name: c.name, pages: new Map() }).get(c.doc), k = c.page || 'Start of the document', p = d.pages.get(k) || d.pages.set(k, { n: 0, open: [] }).get(k); p.n += c.text.split(/\s+/).length; for (const l of c.text.split('\n')) if (OPEN.test(l) && !p.open.includes(l)) p.open.push(l); }
   return [...docs.values()].filter(d => d.pages.size > 1).slice(0, 3).flatMap(d => { const all = [...d.pages]; return [{ name: d.name, head: 'Map of all pages', text: all.map(([k, p]) => `${k}: ${p.n} words, ${p.open.length} open items`).join('\n').slice(0, 3800) }, ...all.filter(x => x[1].open.length).sort((a, b) => b[1].open.length - a[1].open.length).slice(0, 7).map(([k, p]) => ({ name: d.name, head: `${k}, open items`, text: p.open.slice(0, 9).join('\n').slice(0, 1400) }))]; });
 }
+
+/* "list all the URLs": every line with that label, from every page, found exactly and not by guessing */
+export function labelled(chunks, q) {
+  const asked = new Set(words(q)), found = new Map();
+  for (const c of chunks) { const lines = c.text.split('\n'); lines.forEach((l, i) => { const m = l.match(/^\W*(\p{Lu}[\p{L}\d /&-]{1,32}?)\s*:\s*(\S.*)$/u); if (!m) return; const key = words(m[1]); if (!key.length || key.length > 4 || !key.every(w => asked.has(w) || asked.has(w + "s"))) return; const id = `${c.doc}|${key.join(' ')}`, next = lines[i + 1] || '', full = l.length > 80 && next && !/^[^:]{1,34}:/.test(next) ? `${m[2]} ${next}` : m[2], f = found.get(id) || found.set(id, { name: c.name, label: m[1], rows: [] }).get(id), row = `${c.page || 'Start of the document'}: ${full}`; if (!f.rows.includes(row)) f.rows.push(row); }); }
+  return [...found.values()].filter(f => f.rows.length > 1).sort((a, b) => words(b.label).length - words(a.label).length || b.rows.length - a.rows.length).slice(0, 2).map(f => ({ name: f.name, head: `Every "${f.label}" line, page by page`, text: f.rows.join('\n').slice(0, 3800) }));
+}
