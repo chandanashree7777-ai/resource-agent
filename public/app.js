@@ -1,4 +1,6 @@
 import * as A from './analysis.js';
+import * as D from './docs.js';
+import * as N from './notes.js';
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), n0 = n => Number(n).toLocaleString('en-IN');
 const safe = u => (/^https?:\/\//i.test(u) ? esc(u) : '#'), clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 const keep = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
@@ -9,17 +11,19 @@ $('cc').innerHTML = ['IN', 'WW', ...CODES.sort((a, b) => place(a).localeCompare(
 $('cc').value = keep.get('cc') || 'IN'; if (!$('cc').value) $('cc').value = 'IN';
 
 const T = {
+  docs: { n: 'Documents', d: 'Upload your SEO document. It is saved here, and Keyword research and UX research are done for you.', l: '', p: '' },
   keywords: { n: 'Keyword research', d: 'Type a word or paste a website link. You get what people search, and the websites ranked at the top.', l: 'Word or website link', p: 'corporate video, or example.com', c: 1 },
   ux: { n: 'UX research', d: 'Type a service or paste your website. You get the audience, similar websites to study, how they build each section, and a check of your page.', l: 'Service or website link', p: 'example.com, or video production company', c: 1 },
-  reason: { n: 'Design reasoning', d: 'Paste your website. It measures the page, then asks why you made each choice. "I don\'t know" is a fine answer.', l: 'Website link', p: 'example.com' },
+  reason: { n: 'Design reasoning', d: 'Paste your website, your notes or a photo of them. It finds the weak points, then questions your reasoning. "I don\'t know" is a fine answer.', l: 'Website link', p: 'example.com' },
   youtube: { n: 'YouTube to text', d: 'Paste a video link to get the full transcript and its key moments.', l: 'YouTube link', p: 'https://www.youtube.com/watch?v=...' },
 };
-let cur = 'keywords', run = 0, saved = [], off = false, talk = null; const res = {}, how = [];
+const asked = {}; let prep = 0;
+let cur = 'keywords', run = 0, saved = [], off = false, talk = null; const res = {};
 $('nav').innerHTML = Object.entries(T).map(([k, t]) => `<a href="#${k}">${t.n}</a>`).join('');
 const say = t => { $('say').textContent = t; };
 const show = () => {
   const h = location.hash.slice(1); cur = T[h] ? h : 'keywords'; const t = T[cur];
-  $('h').textContent = t.n; $('d').textContent = t.d; $('lt').textContent = t.l; $('q').placeholder = t.p; $('cw').hidden = !t.c; $('out').innerHTML = res[cur] || ''; $('mine').hidden = cur !== 'keywords' || !saved.length;
+  $('h').textContent = t.n; $('d').textContent = t.d; $('lt').textContent = t.l; $('q').placeholder = t.p; $('cw').hidden = !t.c; document.querySelectorAll('.ux').forEach(e => { e.hidden = cur !== 'ux'; }); $('out').innerHTML = res[cur] || ''; $('f').hidden = cur === 'docs'; $('nb').hidden = cur !== 'reason'; $('q').required = cur !== 'reason'; if (asked[cur]) $('q').value = asked[cur]; if (cur === 'docs') drawDocs(); $('mine').hidden = cur !== 'keywords' || !saved.length;
   document.querySelectorAll('nav a').forEach(a => (a.hash === '#' + cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
 };
 addEventListener('hashchange', () => { show(); say(''); scrollTo(0, 0); });
@@ -28,23 +32,21 @@ $('cc').onchange = () => keep.set('cc', $('cc').value);
 /* the engine */
 const memory = new Map();
 async function api(tool, body = {}) {
-  if (!['suggest', 'ranked', 'page', 'youtube'].includes(tool)) return ask(tool, body);
+  if (!['suggest', 'ranked', 'page', 'youtube', 'popular'].includes(tool)) return ask(tool, body);
   const key = tool + JSON.stringify(body), old = memory.get(key); if (old && Date.now() - old.at < 1800000) return old.reply;
   const reply = ask(tool, body); memory.set(key, { at: Date.now(), reply }); reply.then(r => { if (r.blocked) memory.delete(key); }, () => memory.delete(key));
   if (memory.size > 60) memory.delete(memory.keys().next().value); return reply;
 }
 async function ask(tool, body) {
   let reply, data;
-  try { reply = await fetch('/api/' + tool, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': keep.get('code') || '' }, body: JSON.stringify(body) }); data = await reply.json(); } catch { throw new Error('The engine did not answer. Check your internet and try again.'); }
-  if (data.code === 'access') { if (!$('gate').open) $('gate').showModal(); throw new Error('Enter your access code, then press Start again.'); }
+  try { reply = await fetch('/api/' + tool, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); data = await reply.json(); } catch { throw new Error('The engine did not answer. Check your internet and try again.'); }
+  if (data.code === 'access') { location.replace('/'); throw new Error('Please sign in again.'); }
   if (data.error) throw new Error(data.error); return data;
 }
-$('gf').onsubmit = async e => { e.preventDefault(); keep.set('code', $('gc').value.trim()); $('gm').textContent = 'Checking…'; $('gate').close(); try { await load(); $('gm').textContent = ''; } catch (x) { $('gm').textContent = keep.get('code') ? 'That code is not right. Try again.' : x.message; } };
-$('gate').oncancel = e => e.preventDefault();
 
 /* how I did this */
-const why = steps => `<button type="button" data-how="${how.push(steps) - 1}">How I did this</button>`;
-document.addEventListener('click', e => { const b = e.target.closest('[data-how]'); if (!b) return; $('bl').innerHTML = how[b.dataset.how].map(([did, found, reason, rule]) => `<li><strong>${esc(did)}</strong>${found ? `<span>Found: ${esc(found)}</span>` : ''}${rule ? `<span>Rule used: ${esc(rule)}</span>` : ''}${reason ? `<span>Why: ${esc(reason)}</span>` : ''}</li>`).join(''); $('box').showModal(); });
+const why = steps => `<button type="button" data-how="${esc(JSON.stringify(steps))}">How I did this</button>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-how]'); if (!b) return; $('bl').innerHTML = JSON.parse(b.dataset.how).map(([did, found, reason, rule]) => `<li><strong>${esc(did)}</strong>${found ? `<span>Found: ${esc(found)}</span>` : ''}${rule ? `<span>Rule used: ${esc(rule)}</span>` : ''}${reason ? `<span>Why: ${esc(reason)}</span>` : ''}</li>`).join(''); $('box').showModal(); });
 $('bx').onclick = () => $('box').close(); $('box').onclick = e => { if (e.target === $('box')) $('box').close(); };
 
 const study = (a, steps) => `<section><div class="top"><h2>Analysis</h2>${why(steps)}</div>${a.first.length ? `<h3>Do this first</h3><ol>${a.first.map(f => `<li><b>${esc(f.act)}</b> ${esc(f.why)}</li>`).join('')}</ol>` : ''}<div class="three"><div><h3>What the data shows</h3><ul>${a.shows.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>${a.missing.length ? `<div><h3>What is missing</h3><ul>${a.missing.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div></section>`;
@@ -57,11 +59,16 @@ async function topicOf(q, cc, steps) {
   const topic = A.bestTopic(phrases, (await api('suggest', { words: phrases, cc })).answers); if (!topic) throw new Error('People do not search the phrases used on this site. Type the service in common words instead.');
   steps.push(['Found the main topic', `"${topic}"`, 'Of the phrases on the site, this one gets the most Google suggestions']); return { topic, page };
 }
-async function searches(topic, cc) { const asked = A.questions(topic); return A.mergeSuggestions(asked, (await api('suggest', { words: asked, cc })).answers); }
+async function searches(topic, cc) { const asked = A.questions(topic); return A.mergeSuggestions(asked, (await api('suggest', { words: asked, cc })).answers, topic); }
 const numberOf = (k, cc) => saved.find(s => s.keyword === k && s.country === cc)?.searches;
 const rankList = l => `<ol class="rank">${l.map(s => `<li><b>${s.rank}</b><div><a href="${safe(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a><p class="small dim">${esc(s.site)}. ${s.type}</p></div></li>`).join('')}</ol>`;
 const tags = l => `<ul class="tags">${l.map(c => `<li>${esc(c.word)} <span>${c.n}</span></li>`).join('')}</ul>`;
 
+const trafficCell = t => `<b>${t.level}</b><br><small class="dim">${t.why}</small>`;
+const options = l => `<p><b>Ways to fix it</b></p><ol>${l.map(([what, reason], i) => `<li><b>${esc(what)}.</b>${i ? '' : ' <span class="sev s0">My pick</span>'} ${esc(reason)}</li>`).join('')}</ol>`;
+const finding = c => `<div class="find"><h3>${c.name}</h3><p>${esc(c.saw)}</p><p><span class="dim">Why it matters:</span> ${esc(c.matters)} <span class="dim">${esc(c.rule)}</span></p>${c.level > 0 ? `<p><span class="dim">The law on your page:</span> ${esc(c.applied)}</p>${options(c.ways)}` : '<p><b>Keep this.</b></p>'}</div>`;
+const reviewTop = (v, page, steps) => `<section><div class="top"><h2>Review of ${esc(page.site)}</h2>${why(steps)}</div><p class="verdict"><span class="sev s${v.ready ? 0 : 3}">${v.ready ? 'Ready to test with real users' : 'Fix first, then test with users'}</span></p><p class="lead">${esc(v.reason)}</p><div class="three"><div><div class="big">${v.critical.length}</div>Critical</div><div><div class="big">${v.moderate.length}</div>Moderate</div><div><div class="big">${v.positive.length}</div>Positive</div></div><h3>Your prediction</h3><p>${esc(v.guess.text)}</p><h3>Summary for your team</h3><p id="sum">${esc(v.summary)}</p><p><button id="cs">Copy summary</button></p></section>`;
+const reviewAll = (v, a) => `<section><h2>Findings on your page</h2>${[['Critical', v.critical, 3], ['Moderate', v.moderate, 2], ['Positive', v.positive, 0]].filter(x => x[1].length).map(([n, l, s]) => `<h3 class="sev s${s}" style="margin-top:20px">${n}</h3>${l.map(finding).join('')}`).join('')}${v.blind.length ? `<p class="small dim">Could not check: ${esc(v.blind.map(c => c.name.toLowerCase()).join(', '))}. Colour, contrast and picture quality are not checked, because the page is read as code, not seen.</p>` : '<p class="small dim">Colour, contrast and picture quality are not checked, because the page is read as code, not seen.</p>'}</section><section><h2>Five phone testers</h2><p class="small dim">Made-up people with real needs. Each result is read from the page code, not from a real phone.</p><div class="scroll"><table class="stack"><thead><tr><th>Tester</th><th>Result</th><th>What happens</th><th>Fix</th></tr></thead><tbody>${v.testers.map(t => `<tr><td><b>${t.who}</b><br><small class="dim">${t.how}</small></td><td data-l="Result"><span class="sev s${t.bad ? 2 : 0}">${t.bad ? 'Has trouble' : 'Gets through'}</span></td><td data-l="What happens">${esc(t.saw)}</td><td data-l="Fix">${t.bad ? esc(t.fix) : '<span class="dim">Keep it</span>'}</td></tr>`).join('')}</tbody></table></div></section><section><h2>Fix list</h2><ol>${a.first.map(f => `<li><b>${esc(f.act)}</b> ${esc(f.why)}</li>`).join('')}</ol><h3>Compared with similar websites</h3><ul>${[...a.shows, ...a.missing].map(x => `<li>${esc(x)}</li>`).join('')}</ul><h3>Then test with real people</h3><ul>${v.tests.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="small dim">This review follows usability rules. Only real users show how people truly behave.</p></section>`;
 const TOOL = {
   async keywords(q, cc, put) {
     const steps = [], { topic, page } = await topicOf(q, cc, steps);
@@ -78,31 +85,38 @@ const TOOL = {
     return page ? `Done. Main topic of ${page.site}: "${topic}".` : 'Done.';
   },
   async ux(q, cc, put, live) {
-    const steps = [], { topic, page } = await topicOf(q, cc, steps);
-    const near = page && A.topicPhrases(page).find(x => x.startsWith(topic + ' in ')), asked = [...new Set([topic, near || topic + ' services'])];
-    const ranking = Promise.all(asked.map(word => api('ranked', { word, cc, name: place(cc) }).then(r => (r.blocked ? [] : A.readRanked(r.html))).catch(() => []))), keys = await searches(topic, cc);
-    const aud = A.audience(keys), people = `<section><h2>Target audience for "${esc(topic)}"</h2><p class="small dim">Based on ${keys.length} real searches, not on interviews. The share is of the searches found, not of people.</p><div class="three">${aud.map(g => `<div><div class="big">${g.share}%</div><h3>${g.who}</h3><p><span class="dim">Need:</span> ${g.needs}</p><p><span class="dim">Show them:</span> ${g.show}</p><p class="small dim">They search: ${esc(g.proof.join(', '))}</p></div>`).join('')}</div></section>`;
-    put(people); const found = await ranking;
-    const seen = new Set(), top = found.flatMap((l, i) => l.map(s => ({ ...s, word: asked[i] }))).filter(s => !seen.has(s.site) && seen.add(s.site)), pick = top.filter(s => s.type === 'Company or publisher' && s.site !== page?.site).slice(0, 8);
+    const steps = [], { topic, page } = await topicOf(q, cc, steps), who = $('who').value, guess = $('guess').value, near = page && A.topicPhrases(page).find(x => x.startsWith(topic + ' in ')), words = [...new Set([topic, near || topic + ' services'])];
+    const ranking = Promise.all(words.map(word => api('ranked', { word, cc, name: place(cc) }).then(r => (r.blocked ? [] : A.readRanked(r.html))).catch(() => []))), keys = await searches(topic, cc);
+    const aud = A.audience(keys), ideas = A.concepts(topic, keys.map(k => k.k));
+    const people = `<section><h2>What searchers want: "${esc(topic)}"</h2><p class="small dim">From ${keys.length} real searches, not interviews. The share is of the searches found, not of people.</p><div class="three">${aud.map(g => `<div><div class="big">${g.share}%</div><h3>${g.who}</h3><p><span class="dim">Need:</span> ${g.needs}</p><p><span class="dim">Show them:</span> ${g.show}</p><p class="small dim">They search: ${esc(g.proof.join(', '))}</p></div>`).join('')}</div>${ideas.length ? `<h3>Words people connect with it</h3>${tags(ideas)}` : ''}</section>`;
     steps.push(['Read what people search', `${keys.length} searches about "${topic}"`, 'Their words show who they are and what they want']);
+    const list = page ? A.checks(page) : [], review = page ? A.review(page, list, guess, who) : null; put(people);
+    const found = await ranking, seen = new Set(), top = found.flatMap((l, i) => l.map(s => ({ ...s, word: words[i] }))).filter(s => !seen.has(s.site) && seen.add(s.site)), pick = top.filter(s => s.type === 'Company or publisher' && s.site !== page?.site).slice(0, 8);
     if (live()) say(`Opening ${pick.length} similar websites…`);
     const sites = (await Promise.all(pick.map(s => api('page', { url: s.url, quick: true }).then(A.readPage).then(p => ({ ...p, rank: s.rank, word: s.word })).catch(() => null)))).filter(p => p && p.words > 80).slice(0, 5);
-    steps.push(['Opened the top-ranked company sites', sites.map(s => s.site).join(', ') || 'None could be opened', 'To see which sections they use, and in what words']);
-    const ideas = A.concepts(topic, keys.map(k => k.k)), talkOf = A.concepts(topic, sites.map(s => s.heads.map(h => h.t).join(' '))), list = page ? A.checks(page).sort((a, b) => b.level - a.level) : [];
-    if (page) steps.push([`Measured ${page.site}`, `${list.length} checks, ${list.filter(c => c.level > 1).length} need work`, 'Each result is a count or a time, not an opinion', "Nielsen heuristics, and Hick's, Fitts's, Miller's, Jakob's and other laws"]);
+    steps.push(['Opened the top-ranked company websites', sites.map(s => s.site).join(', ') || 'None could be opened', 'To see their sections, words and technology']);
     const parts = A.PART_NAMES.map(name => ({ name, mine: page?.parts[name], with: sites.filter(s => s.parts[name]) }));
-    steps.push(['Compared your page with them', `${sites.length} websites side by side`, 'A gap that most of them do not have, plus a serious check, comes first in the advice']);
-    put(`${study(A.studyPages(page, sites, list, parts), steps)}${people}
-<section><h2>Concepts</h2><h3>People connect these words with it</h3>${ideas.length ? tags(ideas) : '<p class="dim">No word repeats enough.</p>'}<h3>Similar websites talk about</h3>${talkOf.length ? tags(talkOf) : '<p class="dim">No word repeats enough.</p>'}<p class="small dim">The first number counts searches with that word. The second counts websites.</p></section>
-<section><h2>Similar websites to study</h2>${sites.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Website</th><th>Main headline</th><th>Main action</th><th>Menu items</th><th>Form fields</th></tr></thead><tbody>${sites.map(s => `<tr><td><a href="${safe(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.site)}</a><br><small class="dim">Ranked ${s.rank} for "${esc(s.word)}"</small></td><td data-l="Headline">${esc(s.parts['First screen'] || 'Not found')}</td><td data-l="Main action">${esc(s.actions[0] || 'Not found')}</td><td data-l="Menu items">${s.menu.length || 'Not found'}</td><td data-l="Form fields">${s.form || 'None'}</td></tr>`).join('')}</tbody></table></div>` : '<p>No similar website could be opened this time. Press Start again in a minute.</p>'}</section>
-${sites.length ? `<section><h2>How they build each section</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th>Used by</th><th>Their words</th>${page ? '<th>Your page</th>' : ''}<th>Designs</th></tr></thead><tbody>${parts.map(p => `<tr><td><b>${p.name}</b></td><td class="nw" data-l="Used by">${p.with.length} of ${sites.length}</td><td data-l="Their words">${p.with.slice(0, 3).map(s => `${esc(s.parts[p.name])} <small class="dim">${esc(s.site)}</small>`).join('<br>') || '<span class="dim">None</span>'}</td>${page ? `<td data-l="Your page">${p.mine ? esc(p.mine) : '<span class="sev s2">Not found</span>'}</td>` : ''}<td data-l="Designs">${A.partLinks(topic, p.name).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener noreferrer">${l.name}</a>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div><p class="small dim">Read from headings and short labels in the page code. A section with no label is not counted, so check your page before you add one.</p></section>` : ''}
+    if (page) steps.push([`Reviewed ${page.site}`, `${list.length} checks: ${review.critical.length} critical, ${review.moderate.length} moderate, ${review.positive.length} good`, 'Every finding is a count, a time or words from the page', "Nielsen heuristics, and Hick's, Fitts's, Miller's, Jakob's and other laws"], ['Checked your prediction', review.guess.text, 'Your guess is compared with the findings, so you see where you were right']);
+    steps.push(['Estimated traffic and clicks', 'Tranco popularity ranking and the order of buttons on each page', 'Real traffic and clicks are private to each website, so these are guesses']);
+    const all = page ? [page, ...sites] : sites, none = undefined;
+    const draw = () => put(`${review ? reviewTop(review, page, steps) : study(A.studyPages(null, sites, list, parts, who), steps)}${people}
+<section><h2>Sites to study</h2>${sites.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Website</th><th>Main headline</th><th>Main action</th><th>Menu items</th><th>Form fields</th></tr></thead><tbody>${sites.map(s => `<tr><td><a href="${safe(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.site)}</a><br><small class="dim">Ranked ${s.rank} for "${esc(s.word)}"</small></td><td data-l="Headline">${esc(s.parts['First screen'] || 'Not found')}</td><td data-l="Main action">${esc(s.actions[0] || 'Not found')}</td><td data-l="Menu items">${s.menu.length || 'Not found'}</td><td data-l="Form fields">${s.form || 'None'}</td></tr>`).join('')}</tbody></table></div>` : '<p>No similar website could be opened this time. Press Start again in a minute.</p>'}</section>
+${all.length ? `<section><h2>Traffic, click points and technology</h2><p class="small dim">Traffic and clicks are guesses. Only the owner of a website can see the real numbers. Technology is read from the page code.</p><div class="scroll"><table class="stack"><thead><tr><th>Website</th><th>Traffic guess</th><th>Likely click points</th><th>Technology</th></tr></thead><tbody>${all.map(s => { const t = A.trafficGuess(none); return `<tr><td><b>${esc(s.site)}</b>${s === page ? '<br><small class="dim">Your website</small>' : ''}</td><td data-l="Traffic guess" data-t="${esc(s.site)}">${trafficCell(t)}</td><td data-l="Likely click points">${s.clicks.length ? `<ol>${s.clicks.map(c => `<li>${esc(c.what)} <small class="dim">${c.why}</small></li>`).join('')}</ol>` : 'Could not tell'}</td><td data-l="Technology">${s.tech.length ? esc(s.tech.join(', ')) : '<span class="dim">Not recognised</span>'}</td></tr>`; }).join('')}</tbody></table></div></section>` : ''}
+${sites.length ? `<section><h2>Section by section</h2><div class="scroll"><table class="stack"><thead><tr><th>Section</th><th>Used by</th><th>Their words</th>${page ? '<th>Your page</th>' : ''}<th>Designs</th></tr></thead><tbody>${parts.map(p => `<tr><td><b>${p.name}</b></td><td class="nw" data-l="Used by">${p.with.length} of ${sites.length}</td><td data-l="Their words">${p.with.slice(0, 3).map(s => `${esc(s.parts[p.name])} <small class="dim">${esc(s.site)}</small>`).join('<br>') || '<span class="dim">None</span>'}</td>${page ? `<td data-l="Your page">${p.mine ? esc(p.mine) : '<span class="sev s2">Not found</span>'}</td>` : ''}<td data-l="Designs">${A.partLinks(topic, p.name).map(l => `<a href="${safe(l.url)}" target="_blank" rel="noopener noreferrer">${l.name}</a>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div><p class="small dim">Read from headings and short labels in the page code. A section with no label is not counted, so check your page before you add one.</p></section>` : ''}
 <section><h2>Templates and inspiration</h2><p>For "${esc(A.niche(topic))}" websites.</p><div class="three">${A.templates(topic).map(t => `<div><h3><a href="${safe(t.url)}" target="_blank" rel="noopener noreferrer">${t.name}</a></h3><p class="dim">${t.use}</p></div>`).join('')}</div></section>
-${page ? `<section><h2>Check of ${esc(page.site)}</h2>${page.words < 120 ? '<p><b>This site builds its text with scripts, so little of it could be read. Some results may be wrong.</b></p>' : ''}<div class="scroll"><table class="stack"><thead><tr><th>Check</th><th>Result</th><th>What was measured</th><th>Fix</th></tr></thead><tbody>${list.map(c => `<tr><td><b>${c.name}</b><br><small class="dim">${c.rule}</small></td><td data-l="Result">${level(c)}</td><td data-l="Measured">${esc(c.saw)}</td><td data-l="Fix">${c.level > 0 ? esc(c.fix) : c.level < 0 ? '<span class="dim">Check it by eye</span>' : '<span class="dim">Keep it</span>'}</td></tr>`).join('')}</tbody></table></div><p class="small dim">Colour, contrast and picture quality are not checked, because the page is read as code, not seen.</p></section>` : ''}`);
+${review ? reviewAll(review, A.studyPages(page, sites, list, parts, who)) : ''}`);
+    draw();
+    (async () => { for (const [i, s] of all.entries()) { if (i) await new Promise(d => setTimeout(d, 1100)); if (!live()) return; const rank = await api('popular', { sites: [s.site] }).then(r => r.ranks[s.site] ?? null).catch(() => null), box = document.createElement('div'); box.innerHTML = res.ux; for (const root of [box, $('out')]) for (const c of root.querySelectorAll('[data-t]')) if (c.dataset.t === s.site) c.innerHTML = trafficCell(A.trafficGuess(rank)); res.ux = box.innerHTML; } remember('ux', q, cc, false); })();
     return 'Done.';
   },
   async reason(q, cc, put) {
-    if (!isLink(q)) throw new Error('Paste a website link, such as example.com.');
-    const page = A.readPage(await api('page', { url: q })), list = A.checks(page), ask = list.filter(c => c.level >= 0).sort((a, b) => b.level - a.level).slice(0, 7);
+    const notes = $('notes').value.trim(), mine = notes.length > 15 ? N.questionNotes(notes) : null;
+    if (!isLink(q)) {
+      if (!mine) throw new Error('Write a little more in your notes, or paste a website link.');
+      talk = { page: {}, ask: mine.questions, at: 0, log: [] };
+      put(`<section><div class="top"><h2>What I read in your notes</h2>${why([['Read your notes', `${mine.lines} statements`, 'Short words and questions are left out'], ['Looked for weak points', `${mine.weak} statements need a check`, 'Claims about everyone, numbers with no source, copying, orders, vague words, assumed causes and missing reasons'], ['Looked for what is missing', 'A user, a goal and evidence', 'A plan without these cannot be tested'], ['Judges your answers', 'Looks for proof, copying, taste or orders', 'It checks the words you use, so it can miss a good reason written in an unusual way']])}</div><p class="lead">${mine.weak ? `${mine.weak} of your ${mine.lines} statements need a stronger reason.` : 'Your statements hold up well. Let us check what is missing.'}</p></section><section><div id="chat"></div></section>`); drawTalk(); return 'Answer the questions below.';
+    }
+    const page = A.readPage(await api('page', { url: q })), list = A.checks(page), ask = [...(mine ? mine.questions.slice(0, 4) : []), ...list.filter(c => c.level >= 0).sort((a, b) => b.level - a.level)].slice(0, 7);
     talk = { page, ask, at: 0, log: [] };
     const steps = [[`Opened ${page.site}`, `${n0(page.words)} words, ${page.heads.length} headings, ${page.images} images`], [`Ran ${list.length} checks`, `${list.filter(c => c.level > 1).length} need work`, 'The biggest problems become the first questions', 'UX laws and Nielsen heuristics'], ['Judges your answers', 'Looks for proof, copying, taste or orders', 'It checks the words you use, so it can miss a good reason written in an unusual way']];
     put(`<section><h2>${esc(page.site)}</h2><p class="lead">${esc(page.parts['First screen'] || page.title)}</p><p class="dim">${esc(page.desc)}</p></section>${study(A.studyChecks(page, list), steps)}<section><div id="chat"></div></section>`); drawTalk(); return 'Answer the questions below.';
@@ -122,10 +136,10 @@ ${page ? `<section><h2>Check of ${esc(page.site)}</h2>${page.words < 120 ? '<p><
 async function start(tool, q, lang) {
   const id = ++run, cc = $('cc').value, began = performance.now(), live = () => id === run;
   $('bar').hidden = false; $('go').disabled = true; say({ youtube: 'Getting the transcript…', reason: 'Reading the page…' }[tool] || 'Collecting real data…'); res[tool] = ''; if (cur === tool) $('out').innerHTML = '';
-  try { const done = await TOOL[tool](q, cc, html => { res[tool] = html; if (cur === tool) $('out').innerHTML = html; }, live, lang); if (live() && cur === tool) say(`${done} Took ${((performance.now() - began) / 1000).toFixed(1)} seconds.`); } catch (x) { if (live()) say(x.message); }
+  try { const done = await TOOL[tool](q, cc, html => { res[tool] = html; if (cur === tool) $('out').innerHTML = html; }, live, lang); if (live()) remember(tool, q, cc, true); if (live() && cur === tool) say(`${done} Took ${((performance.now() - began) / 1000).toFixed(1)} seconds.`); } catch (x) { if (live()) say(x.message); }
   if (live()) { $('bar').hidden = true; $('go').disabled = false; }
 }
-$('f').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (q) start(cur, q); };
+$('f').onsubmit = e => { e.preventDefault(); const n = cur === 'reason' && $('notes').value.trim(), link = $('q').value.trim(), q = link || (n ? `Notes: ${n.slice(0, 50).replace(/\s+/g, ' ')}` : ''); if (!q && cur === 'reason') return say('Paste a website link or your notes first.'); if (q) { asked[cur] = q; if (cur === 'keywords' || cur === 'ux') prep++; start(cur, q); } };
 
 /* design reasoning */
 function drawTalk() {
@@ -137,12 +151,14 @@ function drawTalk() {
 }
 function answer(a) {
   a = a.trim(); if (!a || !talk) return; const c = talk.ask[talk.at], kind = A.judge(a);
-  const r = kind === 'unknown' ? `<p>That is fine. <b>Likely reason:</b> ${esc(c.likely)}</p><p><b>${c.level > 0 ? 'Does it work? Probably not well.' : 'Does it work? The check found no problem.'}</b> ${esc(c.level > 0 ? c.fix : 'Keep it, but learn why.')}</p><p><b>How to find out:</b> ${esc(c.find)}</p>` : `<p>${A.REPLY[kind]}</p>${kind === 'proof' ? '' : `<p><b>How to test it:</b> ${esc(c.find)}</p>`}`;
+  let r = kind === 'unknown' ? `<p>That is fine. <b>Likely reason:</b> ${esc(c.likely)}</p><p><b>${c.level > 0 ? 'Does it work? Probably not well.' : 'Does it work? The check found no problem.'}</b> ${esc(c.level > 0 ? c.fix : 'Keep it, but learn why.')}</p><p><b>How to find out:</b> ${esc(c.find)}</p>` : `<p>${A.REPLY[kind]}</p>${kind === 'proof' ? '' : `<p><b>How to test it:</b> ${esc(c.find)}</p>`}`;
+  const more = A.ways(talk.page, c); if (more.length) r += `<p>${esc(A.applied(talk.page, c))}</p>${options(more)}`;
   talk.log.push({ c, a, r, kind }); talk.at++; drawTalk(); $('ans')?.focus();
 }
 $('out').addEventListener('submit', e => { if (e.target.id === 'tf') { e.preventDefault(); answer($('ans').value); } });
 $('out').addEventListener('click', async e => {
   if (e.target.id === 'idk') answer("I don't know");
+  if (e.target.id === 'cs') try { await navigator.clipboard.writeText($('sum').textContent); e.target.textContent = 'Copied'; } catch { say('Copy was blocked. Select the text instead.'); }
   if (e.target.id === 'ct') try { await navigator.clipboard.writeText([...document.querySelectorAll('#script p')].map(p => p.firstChild.textContent + ' ' + p.lastChild.textContent).join('\n')); e.target.textContent = 'Copied'; } catch { say('Copy was blocked. Select the text instead.'); }
 });
 $('out').addEventListener('input', e => {
@@ -166,4 +182,69 @@ $('out').addEventListener('change', async e => {
 });
 $('rows').addEventListener('change', async e => { const { s, c } = e.target.dataset, old = saved.find(x => x.keyword === s && x.country === c); if (old) try { await store({ keyword: s, country: c, searches: old.searches, status: e.target.value }); say('Saved.'); } catch (x) { say(x.message); drawSaved(); } });
 $('rows').addEventListener('click', async e => { const { x, c } = e.target.dataset; if (!x) return; try { if (!off) await api('remove', { keyword: x, country: c }); saved = saved.filter(s => !(s.keyword === x && s.country === c)); local(); drawSaved(); say('Removed.'); } catch (z) { say(z.message); } });
-show(); load().catch(x => say(x.message));
+
+/* documents: Supabase, or this browser until Supabase is connected */
+let docs = [], docsOff = false, open = null; const newId = () => crypto.randomUUID(), localDocs = () => { try { return JSON.parse(keep.get('docs') || '[]'); } catch { return []; } };
+const dbox = { async list() { const r = await api('docs'); docsOff = !!r.off; docs = docsOff ? localDocs() : r.rows; }, async read(id) { return docsOff ? docs.find(d => d.id === id) : (await api('doc', { id })).row; },
+  async save(d) { const row = { id: d.id, name: d.name, body: d.body, topic: d.topic || '' }; if (!docsOff) await api('docsave', row); const light = { ...row, size: row.body.length, updated_at: new Date().toISOString() }; if (!docsOff) delete light.body; docs = [light, ...docs.filter(x => x.id !== d.id)]; if (docsOff) try { localStorage.setItem('docs', JSON.stringify(docs)); } catch { throw new Error('This browser has no room left. Connect Supabase to save more documents.'); } },
+  async drop(id) { if (!docsOff) await api('docremove', { id }); docs = docs.filter(d => d.id !== id); if (docsOff) keep.set('docs', JSON.stringify(docs)); } };
+function drawDocs() {
+  if (cur !== 'docs') return;
+  $('out').innerHTML = `<section><label>Upload a document<input id="up" type="file" accept=".docx,.pdf,.txt,.md,.html,.csv"></label><p class="small dim">Word, PDF, text or Markdown, up to 25 MB. Only its text is saved.</p></section>${open ? `<section><h2>${esc(open.name)}</h2>
+<div id="ready">${open.note || ''}</div><form id="df"><div class="ask"><label class="grow">Main topic to research<input id="dt" maxlength="120" value="${esc(open.topic)}" list="dl"></label><datalist id="dl">${(open.ideas || []).map(i => `<option value="${esc(i)}">`).join('')}</datalist><button type="button" class="main" id="dr">Research again</button></div>
+<label>Name<input id="dn" maxlength="120" required value="${esc(open.name)}"></label><p></p><label>Text<textarea id="db" style="min-height:300px">${esc(open.body)}</textarea></label><p><button class="main">Save changes</button> <button type="button" id="dc">Close</button></p></form></section>` : ''}
+<section><h2>Your documents (${docs.length})</h2>${docs.length ? `<table class="stack"><thead><tr><th>Name</th><th>Main topic</th><th>Changed</th><th></th></tr></thead><tbody>${docs.map(d => `<tr><td><b>${esc(d.name)}</b></td><td data-l="Main topic">${esc(d.topic || 'Not found yet')}</td><td data-l="Changed">${new Date(d.updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td><td><button data-open="${esc(d.id)}">Edit</button> <button data-drop="${esc(d.id)}" aria-label="Delete ${esc(d.name)}">Delete</button></td></tr>`).join('')}</tbody></table>` : '<p>No documents yet. Upload one to start.</p>'}<p class="small dim">${docsOff ? 'Saved in this browser only. Connect Supabase to see them on every device.' : 'Saved in your private Supabase database.'}</p></section>`;
+}
+async function prepare(topic) {
+  const cc = $('cc').value, mine = ++prep, still = () => mine === prep, state = { keywords: 'working…', ux: 'working…' };
+  const tell = () => { if (!open) return; open.note = `<p><b>Researching "${esc(topic)}"</b></p><ul><li><a href="#keywords">Keyword research</a>: ${esc(state.keywords)}</li><li><a href="#ux">UX research</a>: ${esc(state.ux)}</li></ul>`; if ($('ready')) $('ready').innerHTML = open.note; };
+  tell(); await Promise.all(['keywords', 'ux'].map(async tool => { res[tool] = ''; asked[tool] = topic; try { await TOOL[tool](topic, cc, html => { if (still()) { res[tool] = html; if (cur === tool) $('out').innerHTML = html; } }, still); state[tool] = 'ready'; if (still()) remember(tool, topic, cc, true); } catch (x) { state[tool] = x.message; } if (still()) tell(); })); if (still()) say('Both are ready. Open Keyword research or UX research.');
+}
+async function topicFor(d) {
+  const list = D.docPhrases(d.body); if (!list.length) return []; const { answers } = await api('suggest', { words: list.map(x => x.phrase), cc: $('cc').value }); return D.bestPhrase(list, answers).map(x => x.phrase);
+}
+$('out').addEventListener('change', async e => {
+  if (e.target.id !== 'up' || !e.target.files[0]) return; const file = e.target.files[0]; say('Reading the document…'); $('bar').hidden = false;
+  try { const f = await D.readFile(file), ideas = await topicFor(f).catch(() => []); open = { id: newId(), name: f.name, body: f.body, ideas, topic: ideas[0] || '' }; await dbox.save(open); drawDocs(); say(`Saved "${f.name}".${f.cut ? ' It was long, so only the first part was kept.' : ''}`); if (open.topic) prepare(open.topic); else say('Saved, but no clear topic was found. Type one and press Research again.'); }
+  catch (x) { say(x.message); e.target.value = ''; } $('bar').hidden = true;
+});
+$('out').addEventListener('submit', async e => { if (e.target.id !== 'df') return; e.preventDefault(); try { Object.assign(open, { name: $('dn').value.trim(), body: $('db').value, topic: $('dt').value.trim() }); await dbox.save(open); drawDocs(); say('Saved.'); } catch (x) { say(x.message); } });
+$('out').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.id === 'dc') { open = null; drawDocs(); }
+    if (b.id === 'dr') { const t = $('dt').value.trim(); if (!t) return say('Type a topic first.'); Object.assign(open, { name: $('dn').value.trim() || open.name, body: $('db').value, topic: t }); await dbox.save(open); drawDocs(); say('Researching…'); prepare(t); }
+    if (b.dataset.open) { say('Opening…'); const d = await dbox.read(b.dataset.open); open = { ...d, ideas: [] }; drawDocs(); say(''); scrollTo(0, 0); topicFor(open).then(l => { if (open?.id === d.id) { open.ideas = l; const x = $('dl'); if (x) x.innerHTML = l.map(i => `<option value="${esc(i)}">`).join(''); } }).catch(() => {}); }
+    if (b.dataset.drop) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 4000); return; } await dbox.drop(b.dataset.drop); if (open?.id === b.dataset.drop) open = null; drawDocs(); say('Deleted.'); }
+  } catch (x) { say(x.message); }
+});
+
+/* notes from a photo */
+$('photo').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return; $('bar').hidden = false; say('Getting the reader ready. The first time takes longer…');
+  try { const { text, sure } = await N.readPhoto(file, say); if (text.length < 5) throw new Error('No text was found in this photo. Try a sharper, straight photo.'); $('notes').value = [$('notes').value.trim(), text].filter(Boolean).join('\n\n'); say(sure < 70 ? `Read, but only ${sure}% sure. Correct the text, then press Start.` : 'Read. Check the text, then press Start.'); } catch (x) { say(x.message); }
+  e.target.value = ''; $('bar').hidden = true;
+};
+
+/* history: past reports, newest first */
+let past = [], pastOff = false; const lastId = {}, day = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+function drawPast() { $('hl').innerHTML = past.length ? past.map(p => `<li><button data-h="${esc(p.id)}">${esc(p.query)}<small>${T[p.tool].n}, ${day(p.created_at)}</small></button><button data-hx="${esc(p.id)}" aria-label="Delete ${esc(p.query)} from history">✕</button></li>`).join('') + '<li><button data-hall>Delete all history</button></li>' : '<li><small style="padding:0 12px 8px">Your reports will appear here.</small></li>'; }
+const pastLocal = () => { if (pastOff) for (let l = past.slice(0, 15); l.length; l = l.slice(0, -1)) try { localStorage.setItem('past', JSON.stringify(l)); return; } catch { /* no room: keep fewer */ } if (pastOff) keep.set('past', '[]'); };
+async function loadPast() { const r = await api('history'); pastOff = !!r.off; if (pastOff) { try { past = JSON.parse(keep.get('past') || '[]'); } catch { past = []; } } else past = r.rows; drawPast(); }
+function remember(tool, query, country, fresh) {
+  if (fresh || !lastId[tool]) { const old = past.find(p => p.tool === tool && p.query === query && p.country === country); lastId[tool] = old?.id || newId(); }
+  const item = { id: lastId[tool], tool, query, country, html: res[tool] }; past = [{ ...item, html: pastOff ? item.html : undefined, created_at: new Date().toISOString() }, ...past.filter(p => p.id !== item.id)].slice(0, 60); pastLocal(); drawPast();
+  if (!pastOff) api('historysave', item).catch(x => say(x.message));
+}
+$('hl').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.h) { const p = pastOff ? past.find(x => x.id === b.dataset.h) : (await api('report', { id: b.dataset.h })).row; run++; prep++; $('bar').hidden = true; $('go').disabled = false; if (p.tool === 'reason') talk = null; res[p.tool] = p.tool === 'reason' ? p.html.replace(/<form id="tf">[\s\S]*?<\/form>/, '<p><b>Press Start to answer these questions again.</b></p>') : p.html; asked[p.tool] = p.query; $('cc').value = p.country; if (location.hash === '#' + p.tool) show(); else location.hash = p.tool; setTimeout(() => say(`Saved report from ${day(p.created_at)}. Press Start for a new one.`), 60); if (innerWidth < 861) $('past').open = false; scrollTo(0, 0); }
+    const id = 'hall' in b.dataset ? 'all' : b.dataset.hx;
+    if (id) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.dataset.was = b.textContent; b.textContent = 'Sure?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = b.dataset.was; }, 4000); return; } if (!pastOff) await api('historyremove', { id }); past = id === 'all' ? [] : past.filter(p => p.id !== id); if (id === 'all') for (const k in lastId) delete lastId[k]; pastLocal(); drawPast(); }
+  } catch (x) { say(x.message); }
+};
+$('past').open = innerWidth > 860;
+$('out2').onclick = async () => { try { await fetch('/api/logout', { method: 'POST' }); } finally { location.replace('/'); } };
+
+show(); drawPast(); loadPast().catch(x => say(x.message)); load().then(dbox.list).then(() => { if (cur === 'docs') drawDocs(); }).catch(x => say(x.message));
