@@ -5,24 +5,30 @@ export const siteOf = url => { try { return new URL(url).hostname.replace(/^www\
 
 /* ---------- keywords ---------- */
 const CITY = /\b(delhi|ncr|mumbai|bangalore|bengaluru|hyderabad|chennai|pune|kolkata|ahmedabad|surat|jaipur|noida|gurgaon|gurugram|kochi|coimbatore|indore|lucknow|chandigarh|goa|dubai|abu dhabi|london|new york|los angeles|singapore|sydney|melbourne|toronto)\b/i;
-const SERVICE = /\b(company|companies|agency|agencies|services?|studios?|house|houses|firms?|consultants?|classes|coaching|photographers?|photography|videographers?|shop|store|clinic|salon|hotel|restaurant|makers?|designers?|developers?|repair|rental)\b/;
+const SERVICE = /\b(company|companies|agency|agencies|services?|studios?|house|houses|firms?|consultants?|classes|coaching|photographers?|photography|videographers?|shop|store|clinic|salon|hotel|restaurant|makers?|designers?|developers?|repair|rental|pest control|cleaning|cleaners?|planners?|consultancy|contractors?|lawyers?|advocates?|dentists?|tutors?|trainers?|therapists?|artists?|tailors?|mechanics?|painters?|decorators?|electricians?|plumbers?|movers|packers|grooming|catering|caterers?|physiotherapists?|detailing|massage|spa|gym|tuitions?|lessons|treatment|surgery|doctors?|architects?|astrologers?|bakery|laundry|installation|installers?)\b/;
 // the topic's own words are set aside first, so "yoga classes near me" is not read as wanting to learn
 export function intent(k, topic = '') {
   k = k.toLowerCase(); topic = topic.toLowerCase();
   const stem = w => w.replace(/(es|s)$/, ''), own = new Set(topic.split(/\s+/).map(stem)), rest = ' ' + k.split(/\s+/).filter(w => !own.has(stem(w))).join(' ') + ' ';
   if (/\bfor sale\b/.test(k)) return 'Not clear';
+  if (/\bin (hindi|english|tamil|telugu|marathi|bengali|kannada|malayalam|gujarati|urdu|punjabi|spanish|french|german|arabic|italian|chinese|japanese|korean)\b|\b(kya|kaise|kyu|kyon|matlab|hota|hai)\b/.test(rest)) return 'Learn';
+  if (/\b(hsn|sac code|gst rate|direction|angle|scheme|subsidy|insurance claim|diagram|drawing|kit|diy|at home|certification|certificate|qualifications?|licen[cs]e|courses?|training|class 1\d|project report|business plan|in (?:corel ?draw|photoshop|illustrator|canva|figma|excel|word|python))\b/.test(rest)) return 'Learn';
+  if (/\b(income|earnings?|earn|articleship|freshers?|apprentice\w*|recruitment|walk.?in)\b/.test(rest)) return 'Job';
+  if (/\bformula\b/.test(rest)) return 'Learn';
+  if (/\b(robots?|machines?|tools?|products?|supplies|chemicals?|spray|liquid|brush|gloves)\b/.test(rest) && !/\b(rent|hire)\b/.test(rest)) return 'Not clear';
+  if (/^(?:tax|gst|insurance) for \w+$/.test(k)) return 'Learn';
   if (/\b(jobs?|salary|careers?|internships?|hiring|vacancy|vacancies)\b/.test(rest)) return 'Job';
   if (/\b(templates?|software|apps?|pdf|ppt|free download|invoice|scripts?|syllabus|cameras?|equipment|names?|hashtags?|captions?|logo|quotes|website|instagram|youtube|pinterest|reddit)\b/.test(rest) && !/\bfor (youtube|instagram)\b/.test(rest)) return 'Learn';
-  if (/\bhow (much|many)\b|\b(prices?|pricing|costs?|costing|rates?|charges|quotation|budget|cheap|affordable|packages?|fees)\b/.test(rest)) return 'Compare';
+  if (/\bhow (much|many)\b|\b(prices?|pricing|costs?|costing|rates?|charges|quotation|budget|cheap|affordable|packages?|fees)\b|\bfree\b(?! (?:consultation|quote|estimate|delivery|trial|demo))/.test(rest)) return 'Compare';
   if (/\b(how|what|why|when|which|meaning|definition|tutorials?|learn|guide|tips|benefits|process|steps|examples?|ideas?|beginners|poses?)\b/.test(rest)) return 'Learn';
   if (/\b(best|top|vs|versus|list|reviews?|alternatives?|good)\b/.test(rest)) return 'Compare';
-  if (/\b(near me|nearby|hire|buy|book|booking|online|in \p{L}+)\b/u.test(rest) || CITY.test(rest) || SERVICE.test(k)) return 'Buy';
+  if (/\b(near me|nearby|hire|buy|book|booking|online|rent|in \p{L}+)\b/u.test(rest) || CITY.test(rest) || SERVICE.test(k)) return 'Buy';
   return 'Not clear';
 }
 export function pageFor(k, want) {
   if (want === 'Job') return 'Leave out: job seekers, not customers';
   if (/\bfor sale\b/i.test(k)) return 'Leave out: they want to buy a business';
-  if (want === 'Compare' && /\bhow much\b|\b(pric\w+|costs?|costing|rates?|charges?|quot\w+|budget|packages?|cheap|affordable|fees)\b/i.test(k)) return 'Price page or price section';
+  if (want === 'Compare' && /\bhow much\b|\b(pric\w+|costs?|costing|rates?|charges?|quot\w+|budget|packages?|cheap|affordable|fees|free)\b/i.test(k)) return 'Price page or price section';
   if (want === 'Learn') return 'Guide or article';
   if (/near me|\bin \p{L}/iu.test(k) || CITY.test(k)) return 'Page for this place';
   return { Compare: 'Comparison page with proof', Learn: 'Guide or article', Buy: 'Main service page' }[want] || 'Read the top results first, then decide';
@@ -34,9 +40,10 @@ export function mergeSuggestions(asked, answers, topic = asked[0]) {
   const order = { Buy: 0, Compare: 1, 'Not clear': 2, Learn: 3, Job: 4 };
   return out.map(x => { const want = intent(x.k, topic); return { ...x, want, page: pageFor(x.k, want) }; }).sort((a, b) => order[a.want] - order[b.want] || a.place - b.place);
 }
-const LISTS = /(^|\.)(clutch\.co|goodfirms\.co|designrush\.com|sortlist\.[a-z.]+|justdial\.com|sulekha\.com|indiamart\.com|yelp\.[a-z.]+|upcity\.com|themanifest\.com|topdevelopers\.co|expertise\.com|bark\.com|tripadvisor\.[a-z.]+|g2\.com|capterra\.[a-z.]+|techbehemoths\.com|glassdoor\.[a-z.]+|indeed\.[a-z.]+|ambitionbox\.com|naukri\.com|productionhub\.com|urbanpro\.com|f6s\.com|practo\.com|lybrate\.com|whatclinic\.com|houzz\.[a-z.]+|magicbricks\.com|99acres\.com|upwork\.com|fiverr\.com|freelancer\.[a-z.]+|urbancompany\.com|wedmegood\.com|weddingwire\.[a-z.]+|weddingbazaar\.com|shaadisaga\.com|threebestrated\.[a-z]+|classpass\.com|zomato\.com|booking\.com|makemytrip\.com|trustpilot\.com)$/;
-const LISTING = /^\d+\+? |\b(top|best) \d+\b|\b\d+\+ (best|top|\w+ \w+s) in\b|\b(top|best)\b.*\b(companies|agencies|firms|studios|services|houses)\b|\b(companies|agencies|firms|studios|houses) (in|near|for)\b|\b\d+\+? (best|top|listed)\b|\blist of\b/i;
-const BIG = /(^|\.)(youtube\.com|wikipedia\.org|reddit\.com|quora\.com|linkedin\.com|facebook\.com|instagram\.com|medium\.com|pinterest\.[a-z.]+|amazon\.[a-z.]+|flipkart\.com|vimeo\.com|x\.com|twitter\.com)$/;
+const LISTS = /(^|\.)(clutch\.co|goodfirms\.co|designrush\.com|sortlist\.[a-z.]+|justdial\.com|sulekha\.com|indiamart\.com|yelp\.[a-z.]+|upcity\.com|themanifest\.com|topdevelopers\.co|expertise\.com|bark\.com|tripadvisor\.[a-z.]+|g2\.com|capterra\.[a-z.]+|techbehemoths\.com|glassdoor\.[a-z.]+|indeed\.[a-z.]+|ambitionbox\.com|naukri\.com|productionhub\.com|urbanpro\.com|f6s\.com|practo\.com|lybrate\.com|whatclinic\.com|houzz\.[a-z.]+|magicbricks\.com|99acres\.com|upwork\.com|fiverr\.com|freelancer\.[a-z.]+|urbancompany\.com|wedmegood\.com|weddingwire\.[a-z.]+|weddingbazaar\.com|shaadisaga\.com|threebestrated\.[a-z]+|classpass\.com|zomato\.com|booking\.com|makemytrip\.com|trustpilot\.com|shiksha\.com|collegedunia\.com|careers360\.com|swiggy\.com|dineout\.[a-z.]+|eazydiner\.com|nobroker\.in|yellowpages\.[a-z.]+|checkatrade\.com|thumbtack\.com|angi\.com|zocdoc\.com|tradeindia\.com|exportersindia\.com|etsy\.com|airbnb\.[a-z.]+|olx\.[a-z.]+|quikr\.com|cybo\.com|biddaro\.com|hometriangle\.com|fresha\.com|superprof\.[a-z.]+|starofservice\.[a-z.]+|booksy\.com|treatwell\.[a-z.]+|vagaro\.com|mybuilder\.com|ratedpeople\.com|homeadvisor\.com|yell\.com|sitejabber\.com|asklaila\.com|grotal\.com|bookmyshow\.com|expedia\.[a-z.]+|agoda\.com|goibibo\.com|cochranelawyers\.com|avvo\.com|findlaw\.com|policybazaar\.com)$/;
+const LISTING = /^\d+\+? (?!ways|steps|tips|things|reasons|ideas|types|facts|benefits|signs)|\bfind (?!us\b|out\b)|\bnear (?:you|me) in\b|\b(?:shops|studios|services|clinics|companies) near you\b|\b\d{2,}\+? \w+s\b(?= \||,| in | across )|\bhire local\b|\b\d[\d,]{2,} (?:across|verified|providers|professionals)\b|\b(top|best) \d+\b|\b\d+\+ (best|top|\w+ \w+s) in\b|\b(top|best)\b(?!-).*\b(companies|agencies|firms|studios|services|houses)\b|\b(companies|agencies|firms|studios|houses) (in|near|for)\b|\b\d+\+? (best|top|listed)\b|\blist of\b|\b(directory|listings|marketplace|complete atlas)\b/i;
+const BIG = /(^|\.)(youtube\.com|wikipedia\.org|reddit\.com|quora\.com|linkedin\.com|facebook\.com|instagram\.com|medium\.com|pinterest\.[a-z.]+|amazon\.[a-z.]+|flipkart\.com|vimeo\.com|x\.com|twitter\.com|britannica\.com|wikihow\.com|investopedia\.com|healthline\.com|webmd\.com|mayoclinic\.org|clevelandclinic\.org|hopkinsmedicine\.org|medicinenet\.com|gov|gov\.[a-z]{2}|nic\.in|nhs\.uk)$/;
+export const isGuide = title => /\b(courses?|guide|what is|what are|101|tutorials?|jobs|diploma|degree|how to|how does|how it works|process|decoding|\d+ ways|benefits|types of|step.by.step|meaning|definition|ideas)\b/i.test(title);
 export function readRanked(html, same = false) {
   const doc = new DOMParser().parseFromString(html, 'text/html'), out = [], seen = new Set();
   const lite = [...doc.querySelectorAll('a.result-link')].map(a => ({ a, note: a.closest('tr')?.nextElementSibling?.querySelector('.result-snippet') }));
@@ -46,7 +53,7 @@ export function readRanked(html, same = false) {
     let url = a.getAttribute('href') || ''; if (url.startsWith('//')) url = 'https:' + url;
     try { url = new URL(url).searchParams.get('uddg') || url; } catch { continue; }
     const site = siteOf(url); if (!/^https?:/.test(url) || !site || seen.has(same ? url : site) || /(^|\.)duckduckgo\.com$/.test(site)) continue; seen.add(same ? url : site);
-    out.push({ rank: out.length + 1, url, site, title: clean(a.textContent), note: clean(note?.textContent), type: BIG.test(site) ? 'Social or reference' : LISTS.test(site) || LISTING.test(a.textContent) ? 'List or directory' : 'Company or publisher' });
+    out.push({ rank: out.length + 1, url, site, title: clean(a.textContent), note: clean(note?.textContent), type: BIG.test(site) ? 'Social or reference' : LISTS.test(site) || /(directory|guide|near-?(?:me|you)|atlas|finder|listing|^find|compare|bbb\.org)/.test(site) || LISTING.test(a.textContent) ? 'List or directory' : 'Company or publisher' });
     if (out.length === 10) break;
   }
   return out;
@@ -155,22 +162,6 @@ export const REPLY = {
   reason: 'This is a reason, but there is no evidence in it yet. Check it once with real people or numbers.',
 };
 
-/* ---------- transcript ---------- */
-export function transcript(xml) {
-  const doc = new DOMParser().parseFromString(xml, 'text/xml'), tidy = document.createElement('textarea'), lines = [];
-  for (const t of doc.querySelectorAll('text')) { tidy.innerHTML = t.textContent; const words = clean(tidy.value.replace(/<[^>]+>/g, ' ')); if (words) lines.push({ s: parseFloat(t.getAttribute('start')) || 0, t: words }); }
-  const out = []; for (const l of lines) { const last = out.at(-1); if (!last || l.s - last.s >= 20) out.push({ ...l }); else last.t += ' ' + l.t; }
-  return { lines: out, count: lines.length, end: lines.at(-1)?.s || 0 };
-}
-const TALK = new Set('really very going know think music there then than because would could should which where these those thing things something about after before being been doing were what when with your youre dont didnt that this they them have from just like into some want well were yeah okay right little much many even also back over here still'.split(' '));
-export function keyMoments(lines) {
-  const f = new Map(), split = t => t.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(w => w.length > 3 && !TALK.has(w.replace(/'/g, '')) && !DULL.has(w));
-  lines.forEach(l => split(l.t).forEach(w => f.set(w, (f.get(w) || 0) + 1)));
-  const n = lines.length > 60 ? 8 : lines.length > 12 ? 6 : 3;
-  const moments = lines.map(l => { const w = [...new Set(split(l.t))]; return { ...l, v: w.reduce((a, x) => a + Math.sqrt(f.get(x)), 0) / (8 + w.length) }; }).sort((a, b) => b.v - a.v).slice(0, n).sort((a, b) => a.s - b.s);
-  return { moments, words: [...f].filter(x => x[1] > 2).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]) };
-}
-
 /* ---------- analysis: compares the numbers and says what follows from them ---------- */
 const middle = l => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
@@ -213,12 +204,6 @@ export function studyChecks(page, list) {
   const seen = list.filter(c => c.level >= 0), good = seen.filter(c => c.level === 0), bad = seen.filter(c => c.level > 1), blind = list.filter(c => c.level < 0);
   return { shows: [`${good.length} of ${seen.length} checks are good, and ${bad.length} need work.`, ...(good.length ? [`Working well: ${good.slice(0, 5).map(c => c.name.toLowerCase()).join(', ')}.`] : [])], missing: [...bad.map(c => c.saw), ...(blind.length ? [`Could not be checked: ${blind.map(c => c.name.toLowerCase()).join(', ')}.`] : []), ...(page.words < 120 ? ['This site builds its text with scripts, so little of it could be read.'] : [])], first: bad.sort((a, b) => b.level - a.level).slice(0, 2).map(c => ({ act: c.fix, why: c.rule })) };
 }
-export function studyTalk(lines, seconds) {
-  const words = lines.reduce((n, l) => n + l.t.split(' ').length, 0), pace = Math.round(words / Math.max(1, seconds / 60)), size = Math.ceil(lines.length / 4), split = t => t.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(w => w.length > 3 && !TALK.has(w.replace(/'/g, '')) && !DULL.has(w));
-  const parts = lines.length < 8 ? [] : [0, 1, 2, 3].map(i => lines.slice(i * size, (i + 1) * size)).filter(p => p.length), counts = parts.map(p => { const m = new Map(); p.forEach(l => split(l.t).forEach(w => m.set(w, (m.get(w) || 0) + 1))); return m; });
-  return { words, pace, parts: parts.map((p, i) => ({ s: p[0].s, words: [...counts[i]].map(([w, n]) => ({ w, v: n * n / counts.reduce((a, c) => a + (c.get(w) || 0), 0), n })).filter(x => x.n > 1).sort((a, b) => b.v - a.v).slice(0, 5).map(x => x.w) })) };
-}
-
 /* ---------- templates: links that open each site with the topic already filled in ---------- */
 export const niche = t => t.replace(/\b(company|companies|agency|agencies|services?|firms?|near me|in \p{L}+)\b/giu, ' ').replace(/\s+/g, ' ').trim() || t;
 export function templates(topic) {
