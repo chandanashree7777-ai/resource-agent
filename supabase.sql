@@ -11,13 +11,16 @@ create table if not exists public.documents (
   id uuid primary key,
   name text not null check (char_length(name) between 1 and 120),
   topic text not null default '',
+  site text not null default '',
   body text not null default '' check (char_length(body) <= 300000),
   updated_at timestamptz not null default now()
 );
 create table if not exists public.history (
   id uuid primary key,
-  tool text not null check (tool in ('keywords', 'ux', 'reason', 'youtube')),
+  tool text not null check (tool in ('keywords', 'ux', 'study', 'reason', 'ask')),
   query text not null,
+  label text not null default '',
+  pinned boolean not null default false,
   country char(2) not null,
   html text not null default '',
   created_at timestamptz not null default now()
