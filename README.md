@@ -14,6 +14,9 @@ A private research app for SEO and design. It has seven tools: documents, ask an
 4. `gpt-oss-120b` reasons over those passages and answers.
 5. Each listed proof needs an exact quote. If the quote is not in the source, that proof is removed.
 6. If something is missing, it searches once more.
+7. An answer that is not high confidence is checked a second time against the sources.
+
+Questions such as "list all the URLs" use an exact scan of every line with that label.
 
 The models run on Cloudflare Workers AI in your own account. The free plan gives 10,000 units a day.
 
