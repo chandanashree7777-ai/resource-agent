@@ -1,52 +1,61 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Keyword desk</title>
-<meta name="claude:search" content="A marketing and design workbench with skill tabs: a keyword dashboard for India and the US that shows the next keyword, coverage and what is blocked, SEO audit, UI and UX audit, UX research, reasoning, a questioning coach, reverse engineering and YouTube text. Paste a link, screenshot or text and Claude answers. Also has design psychology practice and simple notes on how Claude, Google and Grok reason. Sky blue and white with orange bars.">
+<meta name="claude:search" content="A marketing and design workbench with skill tabs: a keyword dashboard for India and the US that shows the next keyword, coverage and what is blocked, SEO audit, UI and UX audit, UX research, reasoning, a questioning coach, reverse engineering and YouTube text. Paste a link, screenshot or text and Claude answers. Also has design psychology practice and simple notes on how Claude, Google and Grok reason. Teal background, white rounded cards, a side menu and a wave-pattern feature card.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#eaf4fb);--sky:light-dark(#4fb3e8,#123a57);--soft:light-dark(#e6f4fc,#12263b);--line:light-dark(#b9d3e2,#2d4a63);--dim:light-dark(#40566d,#a9c1d3);--hot:#ff7a1a}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17223a);--ink:light-dark(#141c38,#eef3fb);--panel:light-dark(#f6f7f9,#0f182b);--soft:light-dark(#eff3fa,#22304c);--line:light-dark(#e0e6f0,#2c3b59);--dim:light-dark(#55607e,#a9b6d0);--teal:#12686e;--sky:light-dark(#219097,#3aa9b0);--hot:light-dark(#b96a1f,#e0944a);--shade:0 1px 2px rgb(15 23 51/.05),0 12px 28px -16px rgb(15 23 51/.25)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,3.4vw,48px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
-.sky{background:var(--sky)}.soft{background:var(--soft)}
-h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
-h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:8px}h3{font-size:20px}
+body{margin:0;min-height:100vh;color:var(--ink);font:500 16px/1.55 Urbanist,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(900px 600px at 0 0,#8d946f 0,transparent 65%),radial-gradient(900px 700px at 100% 100%,#5d8a78 0,transparent 60%),#3f8e96;background-attachment:fixed}
+:root[data-theme=dark] body{background:#0a3a40}
+.shell{margin:22px 22px 22px 112px;padding:24px 28px 32px 122px;background:var(--panel);border-radius:32px;min-height:calc(100vh - 44px);box-shadow:0 30px 80px -30px rgb(4 10 40/.55)}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}header svg{flex:none;width:46px;height:46px;border-radius:14px;background:var(--teal);padding:11px}header p{margin:2px 0 0;color:var(--dim)}
+h1,h2,h3{font-weight:600;line-height:1.15;margin:0;letter-spacing:-.02em}
+h1{font-size:32px}h2{font-size:26px;margin-bottom:8px}h3{font-size:18px}
 p{margin:8px 0;max-width:68ch}a{color:inherit;text-underline-offset:3px}li{margin:5px 0;max-width:68ch}
-.note{font-size:14px;color:var(--dim)}.sky .note{color:var(--ink)}
-input,select,button,textarea{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;max-width:100%}
-textarea{width:100%;min-height:96px;resize:vertical}
-button{cursor:pointer;font-weight:600}button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:disabled{opacity:.55;cursor:default}
-label{display:grid;gap:4px;font-size:14px;font-weight:500}
-nav{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);background:var(--ink);position:sticky;top:0;z-index:2}
-nav a{flex:none;color:var(--bg);text-decoration:none;padding:9px 14px;border-radius:8px;font-weight:600;font-size:15px}
-nav a[aria-current]{background:var(--hot);color:#10223a}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0 12px}.grow{flex:1 1 220px}
-.sheet{background:var(--bg);border-radius:12px;padding:6px 18px}
-.kw{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) auto auto;gap:4px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.note{font-size:14px;color:var(--dim)}
+nav{position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:3;width:190px;max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:none;display:grid;gap:2px;padding:12px;border-radius:32px;background:var(--teal);box-shadow:0 18px 40px -14px rgb(4 20 40/.6)}
+nav a{display:flex;align-items:center;gap:11px;min-height:44px;padding:6px 14px;border-radius:999px;color:#e4f4f4;text-decoration:none;font-size:15px;font-weight:600}
+nav a:hover{background:rgb(255 255 255/.12)}nav a[aria-current]{background:#f1fbfa;color:var(--teal)}
+nav svg{flex:none;width:19px;height:19px}svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.band{margin-bottom:18px}.band:not(.sky)>.in{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shade)}
+input,select,button,textarea{font:inherit;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 18px;max-width:100%}
+textarea{width:100%;min-height:104px;resize:vertical;border-radius:18px;padding:14px 18px}input[type=file]{border-radius:18px}
+button{cursor:pointer;font-weight:600;background:var(--soft);border-color:transparent}button.main{background:var(--teal);color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:disabled,select:disabled{opacity:.6;cursor:default}
+label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--dim)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}.grow{flex:1 1 220px}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:8px 22px;box-shadow:var(--shade)}
+.kw{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) auto auto;gap:4px 18px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .kw:last-child{border:0}.kw b{font-weight:600;overflow-wrap:anywhere}.kw small{display:block;font-size:13px;color:var(--dim)}
-.vol{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}.vol i{display:block;height:14px;background:var(--hot);border-radius:3px;min-width:2px}
-.ov{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 32px;padding:18px;margin-bottom:14px}.ov h3{font-size:16px}.ov strong{display:block;font:600 28px/1.15 Outfit,system-ui;margin:6px 0 4px;overflow-wrap:anywhere}.ov p{margin:4px 0 8px;font-size:15px}.ov .wide{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}.fix{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:6px 0}.fix p{flex:1 1 300px;margin:0}.fix mark{background:var(--hot);color:#10223a;border-radius:5px;padding:1px 7px;font-weight:600}.fix mark.ok{background:var(--soft);color:var(--ink)}
-.meter{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.meter i{display:block;height:100%;background:var(--hot)}
-.act{display:flex;gap:4px 12px;font-size:14px;align-items:center}.act a{padding:10px 0}.act button{padding:4px 10px;font-size:14px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:26px 32px;margin-top:18px}
-.tool{display:grid;gap:12px}.tool .bar{margin:0}
-.res{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:12px;padding:18px;margin-top:14px;max-width:80ch}
-.msgs p{background:var(--bg);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}.msgs p.me{background:var(--ink);color:var(--bg);margin-left:auto;width:fit-content}
-.opts{display:grid;gap:8px;margin:12px 0;max-width:68ch}.opts button{text-align:left;font-weight:500}.opts .yes{border:2px solid var(--hot)}
-.price{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:4px 14px;padding:7px 0;align-items:center}
-.price i{display:block;height:20px;border-radius:3px;background:var(--sky)}.price i.g{background:var(--hot)}.price span:last-child{display:flex;gap:10px;align-items:center;white-space:nowrap}
+.vol{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;font-weight:600}.vol i{display:block;height:9px;background:var(--sky);border-radius:9px;min-width:4px}
+.ov.sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:0;margin:0 0 16px;background:none;border:0;box-shadow:none}
+.ov>div{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:20px 22px;box-shadow:var(--shade)}
+.ov h3{font-size:15px;color:var(--dim);letter-spacing:0}.ov strong{display:block;font-size:34px;font-weight:600;line-height:1.1;letter-spacing:-.02em;margin:6px 0;overflow-wrap:anywhere}.ov p{margin:6px 0 10px;font-size:15px}
+.ov .hero{grid-column:1/-1;min-height:220px;color:#fff;border:0;padding:26px 28px;display:flex;flex-direction:column;align-items:flex-start;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 260' preserveAspectRatio='none'%3E%3Cpath d='M800 0v110C690 150 640 40 520 60S470 0 400 0z' fill='%238d8a5c'/%3E%3Cpath d='M0 200c150-70 260 40 420 10s240-60 380-10v60H0z' fill='%23ffffff' fill-opacity='.13'/%3E%3C/svg%3E") center/100% 100%,linear-gradient(140deg,#1b7a81,#0f565c 75%);box-shadow:0 22px 40px -20px rgb(7 30 52/.7)}
+.hero h3{color:#e4f4f4}.hero strong{font-size:clamp(30px,4vw,44px);max-width:15ch}.hero button.main{margin-top:auto;background:#fff;color:var(--teal)}
+.ov .wide{grid-column:1/-1}.fix{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0}.fix p{flex:1 1 300px;margin:0}
+.fix mark{background:#a85a14;color:#fff;border-radius:99px;padding:3px 11px;font-size:14px;font-weight:600;margin-right:4px}.fix mark.ok{background:var(--teal)}
+.meter{height:10px;background:var(--soft);border-radius:9px;overflow:hidden;margin:12px 0}.meter i{display:block;height:100%;background:var(--hot);border-radius:9px}
+.act{display:flex;gap:4px 12px;font-size:14px;align-items:center}.act a{padding:11px 0}.act button{padding:4px 12px;font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:24px 32px;margin-top:18px}
+.tool{display:grid;gap:14px;margin-top:14px}.tool .bar{margin:0}
+.res{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:18px;padding:20px;margin-top:14px;max-width:80ch}
+.msgs p{background:var(--soft);border-radius:18px;padding:12px 18px;white-space:pre-wrap;overflow-wrap:anywhere}.msgs p.me{background:var(--teal);color:#fff;margin-left:auto;width:fit-content}
+.opts{display:grid;gap:8px;margin:14px 0;max-width:68ch}.opts button{text-align:left;font-weight:500;border-radius:18px}.opts .yes{border:2px solid var(--teal);opacity:1}
+.price{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 14px;padding:7px 0;align-items:center}
+.price i{display:block;height:12px;border-radius:9px;background:var(--sky)}.price i.g{background:var(--hot)}.price span:last-child{display:flex;gap:10px;align-items:center;white-space:nowrap}
 .repo{display:grid;grid-template-columns:minmax(0,5.5em) minmax(0,1fr);gap:4px 18px;padding:14px 0;border-top:1px solid var(--line)}
-.repo strong{font:600 24px/1.2 Outfit,system-ui}.repo a{font-weight:600;overflow-wrap:anywhere}.repo p{margin:3px 0}
-[role=status]{min-height:1.5em;font-weight:500}
-@media(min-width:641px){nav{flex-wrap:wrap}}
-@media(min-width:641px) and (max-width:900px){.kw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:640px){.kw{grid-template-columns:minmax(0,1fr)}.sheet{padding:6px 12px}.price{grid-template-columns:minmax(0,1fr)}}
+.repo strong{font-size:24px;font-weight:600}.repo a{font-weight:600;overflow-wrap:anywhere}.repo p{margin:3px 0}
+[role=status]{min-height:1.5em;font-weight:600}
+@media(max-width:1150px){.kw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:820px){.shell{margin:0 10px 10px;padding:20px 16px 26px;border-radius:26px}nav{position:sticky;top:8px;left:auto;transform:none;width:auto;margin:10px;display:flex;overflow-x:auto;padding:8px;border-radius:999px}nav a{flex:none}}
+@media(max-width:560px){.kw,.price,.ov.sheet{grid-template-columns:minmax(0,1fr)}.sheet{padding:6px 16px}.band:not(.sky)>.in{padding:18px 16px}h1{font-size:28px}}
 </style></head><body>
-<header class="band" style="padding-bottom:16px"><div class="in"><h1>Keyword desk</h1><p>Pick a skill, then paste a link, a screenshot or some text.</p></div></header>
 <nav id="tabs" aria-label="Skills"></nav>
+<div class="shell"><header><svg viewBox="0 0 24 24" style="color:#fff" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></svg><div><h1>Keyword desk</h1><p>Pick a skill, then paste a link, a screenshot or some text.</p></div></header>
 
 <main>
 <section data-v="keywords"><div class="band sky"><div class="in"><h2>What to work on next</h2>
@@ -103,7 +112,7 @@ nav a[aria-current]{background:var(--hot);color:#10223a}
 <p class="note">Same price does not mean same cost, because each company counts tokens differently. No speed or quality test was run. Checked 26 December 2026: <a href="https://platform.claude.com/docs/en/models/overview">Claude models</a>, <a href="https://claude.com/pricing">Claude plans</a>, <a href="https://developers.openai.com/api/docs/pricing">OpenAI prices</a>, <a href="https://chatgpt.com/pricing/">ChatGPT plans</a>.</p></div></div></section>
 
 <section data-v="github" hidden><div class="band soft"><div class="in"><h2>GitHub shortlist: check before installing</h2><p><strong>None of these has had a safety check yet, and nothing was downloaded.</strong> Stars show that a project is popular, not that it is safe.</p><div id="repos"></div><p class="note">Stars, licence and last update from GitHub, 26 December 2026.</p></div></div></section>
-</main>
+</main></div>
 
 <script>
 {
@@ -123,7 +132,8 @@ reasoning:{n:'Reasoning',p:'Thinks a decision through and shows the logic.',l:'Y
 reverse:{n:'Reverse engineer',p:'Studies how a competitor works and grew, and what you could use.',l:'Your own business, for comparison (optional)',ask:'Reverse engineer this company or product: who it serves, its offer, how people find it, how the page or app leads them to act, what evidence shows how it grew, where it is weak. Finish with 5 plays to use, without copying its words or designs. Mark each point as evidence or guess.',cc:'Use the reverse-engineer-marketing skill on {link}. Give me 5 plays worth using, with evidence.'},
 youtube:{n:'YouTube to text',p:'Turns a video into clear notes. To run it here, paste the transcript: on YouTube open the description and choose Show transcript.',l:'Paste the transcript',ask:'Summarize this video transcript in your own words: 2 sentence summary, main points in order with timestamps if present, numbers and names mentioned, what to do next. Mark anything unclear in the captions.',cc:'Use the YouTube Summarizer agent on {link}.',need:1}};
 const tabs=[['keywords','Keywords'],['seo','SEO audit'],['ux','UI/UX audit'],['research','UX research'],['reasoning','Reasoning'],['questions','Question me'],['reverse','Reverse engineer'],['youtube','YouTube to text'],['lessons','Design lessons'],['ai','How AI thinks'],['github','GitHub']];
-$('tabs').innerHTML=tabs.map(t=>`<a href="#${t[0]}">${t[1]}</a>`).join('');
+const ico={keywords:'<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>',seo:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',ux:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/>',research:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .8 3 2.500 3 5"/>',reasoning:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900L9 15h6l.5-1.100A6 6 0 0 0 12 3z"/>',questions:'<path d="M4 5h16v11H10l-5 4v-4H4zM10 9.500a2 2 0 1 1 2 2V12"/>',reverse:'<path d="M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4"/>',youtube:'<rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',lessons:'<path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',ai:'<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',github:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/>'};
+$('tabs').innerHTML=tabs.map(t=>`<a href="#${t[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico[t[0]]}</svg>${t[1]}</a>`).join('');
 let cur='keywords',done={};
 const paint=()=>{const r=done[cur];$('res').hidden=$('cres').hidden=!r;$('res').textContent=r||''};
 const show=()=>{const h=location.hash.slice(1);cur=tabs.some(t=>t[0]===h)?h:'keywords';const t=tools[cur];
@@ -159,7 +169,7 @@ const board=r=>{const sum=a=>a.reduce((t,x)=>t+demand(x),0),fmt=n=>n.toLocaleStr
 const tot=sum(r),live=r.filter(x=>stat(x.k)==='l'),ls=sum(live),pct=tot?Math.round(ls/tot*100):0;
 const next=r.filter(x=>!stat(x.k)&&demand(x)>0).sort((a,b)=>demand(b)-demand(a))[0],gone=r.filter(x=>rank(x)<0).length,wr=r.filter(x=>stat(x.k)==='w').length;
 const s=$('site').value,hs=health.filter(h=>!s||h[0]===s),dis=db?'':' disabled';
-$('ov').innerHTML=`<div><h3>Next keyword</h3>${next?`<strong>${esc(next.k)}</strong><p>${fmt(demand(next))} searches a month in ${place}, for ${esc(next.s)}.</p><button class="main" data-next="${esc(next.k)}"${dis}>Start writing this page</button>`:'<strong>Nothing waiting</strong><p>No unstarted keyword with a number matches these filters.</p>'}</div>
+$('ov').innerHTML=`<div class="hero"><h3>Next keyword</h3>${next?`<strong>${esc(next.k)}</strong><p>${fmt(demand(next))} searches a month in ${place}, for ${esc(next.s)}.</p><button class="main" data-next="${esc(next.k)}"${dis}>Start writing this page</button>`:'<strong>Nothing waiting</strong><p>No unstarted keyword with a number matches these filters.</p>'}</div>
 <div><h3>Searches covered by live pages</h3><strong>${pct}%</strong><div class="meter"><i style="width:${pct}%"></i></div><p>${fmt(ls)} of ${fmt(tot)} searches a month. ${live.length} live, ${wr} being written, ${r.length-live.length-wr} not started.</p></div>
 <div><h3>Numbers missing</h3><strong>${gone} of ${r.length}</strong><p>${gone?'Check these in WordStream before you plan pages for them.':'Every keyword shown has a number.'}</p>${gone&&$('band').value!=='n'?'<button data-gap>Show them</button>':''}</div>
 ${hs.length?'<div class="wide"><h3>Fix before writing</h3>'+hs.map(h=>{const ok=stat('site:'+h[0])==='l';return `<div class="fix"><p><mark class="${ok?'ok':''}">${ok?'Fixed':'Blocked'}</mark> <b>${h[0]}:</b> ${ok?'you marked this as fixed.':h[1]+' '+h[2]}</p><button data-fix="${h[0]}" data-to="${ok?'':'l'}"${dis}>${ok?'Not fixed yet':'Mark as fixed'}</button></div>`}).join('')+'</div>':''}`};
